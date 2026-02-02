@@ -1143,6 +1143,12 @@ static uint8_t USBD_CDC_EP0_RxReady(USBD_HandleTypeDef *pdev)
     if (hcdc->CmdOpCode1 != 0xFFU)
     {
       cdc_idx = 0;
+      if (hcdc->CmdOpCode1 == CDC_SET_LINE_CODING)
+      {
+          // 处理线路编码设置
+          extern void CDC_ProcessLineCoding(uint8_t cdc_idx, uint8_t *line_coding);
+          CDC_ProcessLineCoding(cdc_idx, (uint8_t *)hcdc->data);
+      }
       ((USBD_CDC_ItfTypeDef *)pdev->pUserData)->Control(cdc_idx,
                                                         hcdc->CmdOpCode1,
                                                         (uint8_t *)(void *)hcdc->data,
@@ -1152,6 +1158,12 @@ static uint8_t USBD_CDC_EP0_RxReady(USBD_HandleTypeDef *pdev)
     else if (hcdc->CmdOpCode2 != 0xFFU)
     {
       cdc_idx = 1;
+      if (hcdc->CmdOpCode2 == CDC_SET_LINE_CODING)
+      {
+          // 处理线路编码设置
+          extern void CDC_ProcessLineCoding(uint8_t cdc_idx, uint8_t *line_coding);
+          CDC_ProcessLineCoding(cdc_idx, (uint8_t *)hcdc->data);
+      }
       ((USBD_CDC_ItfTypeDef *)pdev->pUserData)->Control(cdc_idx,
                                                         hcdc->CmdOpCode2,
                                                         (uint8_t *)(void *)hcdc->data,
@@ -1161,6 +1173,12 @@ static uint8_t USBD_CDC_EP0_RxReady(USBD_HandleTypeDef *pdev)
     else if (hcdc->CmdOpCode3 != 0xFFU)
     {
       cdc_idx = 2;
+      if (hcdc->CmdOpCode3 == CDC_SET_LINE_CODING)
+      {
+          // 处理线路编码设置
+          extern void CDC_ProcessLineCoding(uint8_t cdc_idx, uint8_t *line_coding);
+          CDC_ProcessLineCoding(cdc_idx, (uint8_t *)hcdc->data);
+      }
       ((USBD_CDC_ItfTypeDef *)pdev->pUserData)->Control(cdc_idx,
                                                         hcdc->CmdOpCode3,
                                                         (uint8_t *)(void *)hcdc->data,
