@@ -23,6 +23,7 @@
 
 /* USER CODE BEGIN INCLUDE */
 #include <string.h>
+#include "usart.h"
 /* USER CODE END INCLUDE */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -254,7 +255,9 @@ static int8_t CDC_DeInit_FS(void)
 static int8_t CDC_Control_FS(uint8_t cdc_idx, uint8_t cmd, uint8_t* pbuf, uint16_t length)
 {
   /* USER CODE BEGIN 5 */
-  USBD_SetupReqTypedef *req = (USBD_SetupReqTypedef *)pbuf;
+  // 注意：对于SET_LINE_CODING等命令，pbuf直接包含数据，不是请求结构体
+  // 只有在SET_CONTROL_LINE_STATE等命令中才需要访问请求结构体
+  USBD_SetupReqTypedef *req = NULL;
   
   switch(cmd)
   {
@@ -285,24 +288,109 @@ static int8_t CDC_Control_FS(uint8_t cdc_idx, uint8_t cmd, uint8_t* pbuf, uint16
       // 设置线路编码（波特率、数据位、停止位、校验位）
       // 这个非常重要！主机打开串口时会发送这个请求
       {
-        // pbuf 包含 7 字节的线路编码
-        // 0-3: dwDTERate (波特率)
+        // pbuf 直接包含 7 字节的线路编码数据（不是请求结构体）
+        // 0-3: dwDTERate (波特率，小端序)
         // 4: bCharFormat (停止位: 0=1, 1=1.5, 2=2)
         // 5: bParityType (校验位: 0=None, 1=Odd, 2=Even, 3=Mark, 4=Space)
         // 6: bDataBits (数据位: 5,6,7,8,16)
         
+        // 波特率（小端序，4字节）
         uint32_t baudrate = (uint32_t)(pbuf[0] | (pbuf[1] << 8) | (pbuf[2] << 16) | (pbuf[3] << 24));
         uint8_t stop_bits = pbuf[4];
         uint8_t parity = pbuf[5];
         uint8_t data_bits = pbuf[6];
         
-        // 这里应该配置实际的UART硬件
-        // 例如：UART_SetConfig(cdc_idx, baudrate, data_bits, stop_bits, parity);
+        // 配置对应的 USART 硬件
+        UART_HandleTypeDef *huart = NULL;
         
-        #ifdef DEBUG
-          printf("CDC%d SET_LINE_CODING: baud=%lu, data=%d, stop=%d, parity=%d\n", 
-                 cdc_idx, baudrate, data_bits, stop_bits, parity);
-        #endif
+        switch(cdc_idx)
+        {
+          case 0:
+            huart = &huart1;  // CDC0 -> USART1
+            break;
+          case 1:
+            huart = &huart2;  // CDC1 -> USART2
+            break;
+          case 2:
+            huart = &huart3;  // CDC2 -> USART3
+            break;
+          default:
+            break;
+        }
+        
+        if (huart != NULL)
+        {
+          // 停止当前DMA接收
+          HAL_UART_DMAStop(huart);
+          
+          // 先反初始化，确保配置被清除
+          HAL_UART_DeInit(huart);
+          
+          // 更新波特率
+          huart->Init.BaudRate = baudrate;
+          
+          // 更新数据位（STM32F1 只支持 8 位或 9 位）
+          switch(data_bits)
+          {
+            case 9:
+              huart->Init.WordLength = UART_WORDLENGTH_9B;
+              break;
+            case 8:
+            default:
+              huart->Init.WordLength = UART_WORDLENGTH_8B;
+              break;
+          }
+          
+          // 更新停止位（STM32F1 只支持 1 位或 2 位）
+          switch(stop_bits)
+          {
+            case 2:
+              huart->Init.StopBits = UART_STOPBITS_2;
+              break;
+            case 0:
+            case 1:
+            default:
+              huart->Init.StopBits = UART_STOPBITS_1;
+              break;
+          }
+          
+          // 更新校验位
+          switch(parity)
+          {
+            case 1:
+              huart->Init.Parity = UART_PARITY_ODD;
+              break;
+            case 2:
+              huart->Init.Parity = UART_PARITY_EVEN;
+              break;
+            case 0:
+            default:
+              huart->Init.Parity = UART_PARITY_NONE;
+              break;
+          }
+          
+          // 重新初始化 USART
+          if (HAL_UART_Init(huart) == HAL_OK)
+          {
+            // 重新启动 DMA 接收
+            extern uint8_t uart1_rx_buffer[];
+            extern uint8_t uart2_rx_buffer[];
+            extern uint8_t uart3_rx_buffer[];
+            uint8_t *rx_buffer = NULL;
+            
+            if (cdc_idx == 0)
+              rx_buffer = uart1_rx_buffer;
+            else if (cdc_idx == 1)
+              rx_buffer = uart2_rx_buffer;
+            else if (cdc_idx == 2)
+              rx_buffer = uart3_rx_buffer;
+            
+            if (rx_buffer != NULL)
+            {
+              HAL_UART_Receive_DMA(huart, rx_buffer, 256);
+            }
+          }
+        }
       }
       break;
 
@@ -310,14 +398,64 @@ static int8_t CDC_Control_FS(uint8_t cdc_idx, uint8_t cmd, uint8_t* pbuf, uint16
       // 获取线路编码
       // 需要返回 7 字节的线路编码
       {
-        // 默认值：115200, 8N1
-        pbuf[0] = 0x00;  // 波特率 LSB: 115200 = 0x0001C200
-        pbuf[1] = 0xC2;
-        pbuf[2] = 0x01;
-        pbuf[3] = 0x00;  // 波特率 MSB
-        pbuf[4] = 0x00;  // 1停止位
-        pbuf[5] = 0x00;  // 无校验
-        pbuf[6] = 0x08;  // 8数据位
+        // 从对应的USART获取当前配置
+        UART_HandleTypeDef *huart = NULL;
+        
+        switch(cdc_idx)
+        {
+          case 0:
+            huart = &huart1;  // CDC0 -> USART1
+            break;
+          case 1:
+            huart = &huart2;  // CDC1 -> USART2
+            break;
+          case 2:
+            huart = &huart3;  // CDC2 -> USART3
+            break;
+          default:
+            break;
+        }
+        
+        if (huart != NULL)
+        {
+          uint32_t baudrate = huart->Init.BaudRate;
+          // 波特率（小端序）
+          pbuf[0] = (uint8_t)(baudrate & 0xFF);
+          pbuf[1] = (uint8_t)((baudrate >> 8) & 0xFF);
+          pbuf[2] = (uint8_t)((baudrate >> 16) & 0xFF);
+          pbuf[3] = (uint8_t)((baudrate >> 24) & 0xFF);
+          
+          // 停止位
+          if (huart->Init.StopBits == UART_STOPBITS_2)
+            pbuf[4] = 0x02;
+          else
+            pbuf[4] = 0x00;  // 1停止位
+          
+          // 校验位
+          if (huart->Init.Parity == UART_PARITY_ODD)
+            pbuf[5] = 0x01;
+          else if (huart->Init.Parity == UART_PARITY_EVEN)
+            pbuf[5] = 0x02;
+          else
+            pbuf[5] = 0x00;  // 无校验
+          
+          // 数据位
+          if (huart->Init.WordLength == UART_WORDLENGTH_9B)
+            pbuf[6] = 0x09;
+          else
+            pbuf[6] = 0x08;  // 8数据位
+        }
+        else
+        {
+          // 默认值：115200, 8N1
+          pbuf[0] = 0x00;  // 波特率 LSB: 115200 = 0x0001C200
+          pbuf[1] = 0xC2;
+          pbuf[2] = 0x01;
+          pbuf[3] = 0x00;  // 波特率 MSB
+          pbuf[4] = 0x00;  // 1停止位
+          pbuf[5] = 0x00;  // 无校验
+          pbuf[6] = 0x08;  // 8数据位
+        }
       }
       break;
 
@@ -325,9 +463,11 @@ static int8_t CDC_Control_FS(uint8_t cdc_idx, uint8_t cmd, uint8_t* pbuf, uint16
       // 设置控制线状态（DTR/RTS）
       // 这个也非常重要！主机打开/关闭串口时会发送这个请求
       {
+        // 对于SET_CONTROL_LINE_STATE，pbuf是请求结构体
         // wValue 包含控制线状态
         // bit0: DTR (Data Terminal Ready)
         // bit1: RTS (Request To Send)
+        req = (USBD_SetupReqTypedef *)pbuf;
         
         uint8_t dtr = (req->wValue & 0x01) ? 1 : 0;
         uint8_t rts = (req->wValue & 0x02) ? 1 : 0;
@@ -382,8 +522,33 @@ static int8_t CDC_Receive_FS(uint8_t cdc_idx, uint8_t* Buf, uint32_t *Len)
 {
   /* USER CODE BEGIN 6 */
   // Buf 是驱动层的接收缓冲区内容，*Len 是接收的数据长度
-  // 这里可以处理接收到的数据
-  // 例如：将数据转发到UART或其他接口
+  // 将数据转发到对应的 USART
+  if (*Len > 0)
+  {
+    UART_HandleTypeDef *huart = NULL;
+    
+    // 根据 CDC 索引选择对应的 USART
+    switch(cdc_idx)
+    {
+      case 0:
+        huart = &huart1;  // CDC0 -> USART1
+        break;
+      case 1:
+        huart = &huart2;  // CDC1 -> USART2
+        break;
+      case 2:
+        huart = &huart3;  // CDC2 -> USART3
+        break;
+      default:
+        break;
+    }
+    
+    // 转发数据到 USART
+    if (huart != NULL)
+    {
+      HAL_UART_Transmit(huart, Buf, *Len, HAL_MAX_DELAY);
+    }
+  }
   
   // 重新准备下一次接收（使用原始的接收缓冲区）
   USBD_CDC_ReceivePacket(&hUsbDeviceFS, cdc_idx);

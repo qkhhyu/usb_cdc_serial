@@ -1030,6 +1030,9 @@ static uint8_t  USBD_CDC_DataIn(USBD_HandleTypeDef *pdev, uint8_t epnum)
         else
         {
           hcdc->TxState1 = 0U;
+          // 发送完成，检查是否有待发送的数据
+          extern void CDC_TxComplete_Callback(uint8_t cdc_idx);
+          CDC_TxComplete_Callback(0);
         }
         break;
         
@@ -1044,6 +1047,9 @@ static uint8_t  USBD_CDC_DataIn(USBD_HandleTypeDef *pdev, uint8_t epnum)
         else
         {
           hcdc->TxState2 = 0U;
+          // 发送完成，检查是否有待发送的数据
+          extern void CDC_TxComplete_Callback(uint8_t cdc_idx);
+          CDC_TxComplete_Callback(1);
         }
         break;
         
@@ -1058,6 +1064,9 @@ static uint8_t  USBD_CDC_DataIn(USBD_HandleTypeDef *pdev, uint8_t epnum)
         else
         {
           hcdc->TxState3 = 0U;
+          // 发送完成，检查是否有待发送的数据
+          extern void CDC_TxComplete_Callback(uint8_t cdc_idx);
+          CDC_TxComplete_Callback(2);
         }
         break;
     }

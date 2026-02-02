@@ -1,1 +1,4 @@
 # usb_cdc_serial
+
+# 实现STM32F103C8T6三路CDC串口桥接USART
+实现STM32F103C8T6三路CDC串口桥接USART，可当USB转串口工具使用

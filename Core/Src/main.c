@@ -94,6 +94,15 @@ int main(void)
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
+  
+  // 启用 USART DMA 接收
+  extern uint8_t uart1_rx_buffer[];
+  extern uint8_t uart2_rx_buffer[];
+  extern uint8_t uart3_rx_buffer[];
+  
+  HAL_UART_Receive_DMA(&huart1, uart1_rx_buffer, 256);
+  HAL_UART_Receive_DMA(&huart2, uart2_rx_buffer, 256);
+  HAL_UART_Receive_DMA(&huart3, uart3_rx_buffer, 256);
 
   /* USER CODE END 2 */
 
@@ -104,16 +113,14 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    // HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
+    // DMA 模式下不需要在主循环中检查缓冲区
+    // 数据接收完成后会自动触发回调函数
     // HAL_Delay(100);
-    // HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
-    // HAL_Delay(50);
-    CDC_Transmit_FS(0,(uint8_t *)"Hallow Word!\n", strlen("Hallow Word!\n"));
-    HAL_Delay(20);
-    CDC_Transmit_FS(1,(uint8_t *)"TEST 1!\n", strlen("TEST 1!\n"));
-    HAL_Delay(20);
-    CDC_Transmit_FS(2,(uint8_t *)"TEST 2!\n", strlen("TEST 2!\n"));
-    HAL_Delay(200);
+
+    HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
+    HAL_Delay(1000);
+    HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
+    HAL_Delay(500);
   }
   /* USER CODE END 3 */
 }
