@@ -22,10 +22,29 @@ STM32F103 三路 USB CDC 转 UART 桥接固件。
 ## 项目功能
 这个固件会在 USB 侧暴露三个虚拟串口，并分别桥接到：
 
-- `CDC1 <-> USART1`
-- `CDC2 <-> USART2`
-- `CDC3 <-> USART3`
 
+## USB 映射关系
+
+```text
+物理 USB 接口
+      |
+      +-- USB 复合设备
+              |
+              +-- CDC1  <->  USART1
+              |    IN  0x81
+              |    OUT 0x01
+              |    CMD 0x82
+              |
+              +-- CDC2  <->  USART2
+              |    IN  0x83
+              |    OUT 0x03
+              |    CMD 0x84
+              |
+              +-- CDC3  <->  USART3
+                   IN  0x85
+                   OUT 0x05
+                   CMD 0x86
+```
 桥接链路使用了：
 
 - UART RX 循环 DMA

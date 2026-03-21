@@ -27,6 +27,29 @@ This firmware exposes three USB CDC interfaces and bridges them to:
 - `CDC2 <-> USART2`
 - `CDC3 <-> USART3`
 
+## USB mapping
+
+```text
+Physical USB port
+        |
+        +-- USB device (composite)
+                |
+                +-- CDC1  <->  USART1
+                |    IN  0x81
+                |    OUT 0x01
+                |    CMD 0x82
+                |
+                +-- CDC2  <->  USART2
+                |    IN  0x83
+                |    OUT 0x03
+                |    CMD 0x84
+                |
+                +-- CDC3  <->  USART3
+                     IN  0x85
+                     OUT 0x05
+                     CMD 0x86
+```
+
 The bridge uses:
 
 - UART RX DMA in circular mode
