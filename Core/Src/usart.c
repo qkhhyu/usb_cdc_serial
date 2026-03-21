@@ -22,6 +22,7 @@
 
 /* USER CODE BEGIN INCLUDE */
 #include "usbd_cdc_if.h"
+#include <string.h>
 /* USER CODE END INCLUDE */
 
 /* USER CODE BEGIN 0 */
@@ -36,6 +37,9 @@ UART_HandleTypeDef huart3;
 DMA_HandleTypeDef hdma_usart1_rx;
 DMA_HandleTypeDef hdma_usart2_rx;
 DMA_HandleTypeDef hdma_usart3_rx;
+DMA_HandleTypeDef hdma_usart1_tx;
+DMA_HandleTypeDef hdma_usart2_tx;
+DMA_HandleTypeDef hdma_usart3_tx;
 
 /* USART1 init function */
 
@@ -128,10 +132,10 @@ void MX_USART3_UART_Init(void)
 void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
 {
   GPIO_InitTypeDef GPIO_InitStruct = {0};
-  
+
   /* DMA controller clock enable */
   __HAL_RCC_DMA1_CLK_ENABLE();
-  if(uartHandle->Instance==USART1)
+  if (uartHandle->Instance == USART1)
   {
   /* USER CODE BEGIN USART1_MspInit 0 */
 
@@ -155,6 +159,22 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /* USER CODE BEGIN USART1_MspInit 1 */
+    /* USART1 DMA TX Init */
+    hdma_usart1_tx.Instance = DMA1_Channel4;
+    hdma_usart1_tx.Init.Direction = DMA_MEMORY_TO_PERIPH;
+    hdma_usart1_tx.Init.PeriphInc = DMA_PINC_DISABLE;
+    hdma_usart1_tx.Init.MemInc = DMA_MINC_ENABLE;
+    hdma_usart1_tx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
+    hdma_usart1_tx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
+    hdma_usart1_tx.Init.Mode = DMA_NORMAL;
+    hdma_usart1_tx.Init.Priority = DMA_PRIORITY_MEDIUM;
+    if (HAL_DMA_Init(&hdma_usart1_tx) != HAL_OK)
+    {
+      Error_Handler();
+    }
+
+    __HAL_LINKDMA(uartHandle, hdmatx, hdma_usart1_tx);
+
     /* USART1 DMA RX Init */
     hdma_usart1_rx.Instance = DMA1_Channel5;
     hdma_usart1_rx.Init.Direction = DMA_PERIPH_TO_MEMORY;
@@ -162,28 +182,32 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     hdma_usart1_rx.Init.MemInc = DMA_MINC_ENABLE;
     hdma_usart1_rx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
     hdma_usart1_rx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
-    hdma_usart1_rx.Init.Mode = DMA_NORMAL;
+    hdma_usart1_rx.Init.Mode = DMA_CIRCULAR;
     hdma_usart1_rx.Init.Priority = DMA_PRIORITY_MEDIUM;
     if (HAL_DMA_Init(&hdma_usart1_rx) != HAL_OK)
     {
       Error_Handler();
     }
-    
+
     __HAL_LINKDMA(uartHandle, hdmarx, hdma_usart1_rx);
-    
+
     /* USART1 interrupt Init */
     HAL_NVIC_SetPriority(USART1_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(USART1_IRQn);
-    
+
+    /* DMA1_Channel4 interrupt Init */
+    HAL_NVIC_SetPriority(DMA1_Channel4_IRQn, 0, 0);
+    HAL_NVIC_EnableIRQ(DMA1_Channel4_IRQn);
+
     /* DMA1_Channel5 interrupt Init */
     HAL_NVIC_SetPriority(DMA1_Channel5_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(DMA1_Channel5_IRQn);
-    
+
     /* Enable USART1 IDLE interrupt for detecting reception completion */
     __HAL_UART_ENABLE_IT(uartHandle, UART_IT_IDLE);
   /* USER CODE END USART1_MspInit 1 */
   }
-  else if(uartHandle->Instance==USART2)
+  else if (uartHandle->Instance == USART2)
   {
   /* USER CODE BEGIN USART2_MspInit 0 */
 
@@ -207,6 +231,22 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /* USER CODE BEGIN USART2_MspInit 1 */
+    /* USART2 DMA TX Init */
+    hdma_usart2_tx.Instance = DMA1_Channel7;
+    hdma_usart2_tx.Init.Direction = DMA_MEMORY_TO_PERIPH;
+    hdma_usart2_tx.Init.PeriphInc = DMA_PINC_DISABLE;
+    hdma_usart2_tx.Init.MemInc = DMA_MINC_ENABLE;
+    hdma_usart2_tx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
+    hdma_usart2_tx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
+    hdma_usart2_tx.Init.Mode = DMA_NORMAL;
+    hdma_usart2_tx.Init.Priority = DMA_PRIORITY_MEDIUM;
+    if (HAL_DMA_Init(&hdma_usart2_tx) != HAL_OK)
+    {
+      Error_Handler();
+    }
+
+    __HAL_LINKDMA(uartHandle, hdmatx, hdma_usart2_tx);
+
     /* USART2 DMA RX Init */
     hdma_usart2_rx.Instance = DMA1_Channel6;
     hdma_usart2_rx.Init.Direction = DMA_PERIPH_TO_MEMORY;
@@ -214,28 +254,32 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     hdma_usart2_rx.Init.MemInc = DMA_MINC_ENABLE;
     hdma_usart2_rx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
     hdma_usart2_rx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
-    hdma_usart2_rx.Init.Mode = DMA_NORMAL;
+    hdma_usart2_rx.Init.Mode = DMA_CIRCULAR;
     hdma_usart2_rx.Init.Priority = DMA_PRIORITY_MEDIUM;
     if (HAL_DMA_Init(&hdma_usart2_rx) != HAL_OK)
     {
       Error_Handler();
     }
-    
+
     __HAL_LINKDMA(uartHandle, hdmarx, hdma_usart2_rx);
-    
+
     /* USART2 interrupt Init */
     HAL_NVIC_SetPriority(USART2_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(USART2_IRQn);
-    
+
+    /* DMA1_Channel7 interrupt Init */
+    HAL_NVIC_SetPriority(DMA1_Channel7_IRQn, 0, 0);
+    HAL_NVIC_EnableIRQ(DMA1_Channel7_IRQn);
+
     /* DMA1_Channel6 interrupt Init */
     HAL_NVIC_SetPriority(DMA1_Channel6_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(DMA1_Channel6_IRQn);
-    
+
     /* Enable USART2 IDLE interrupt for detecting reception completion */
     __HAL_UART_ENABLE_IT(uartHandle, UART_IT_IDLE);
   /* USER CODE END USART2_MspInit 1 */
   }
-  else if(uartHandle->Instance==USART3)
+  else if (uartHandle->Instance == USART3)
   {
   /* USER CODE BEGIN USART3_MspInit 0 */
 
@@ -259,6 +303,22 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /* USER CODE BEGIN USART3_MspInit 1 */
+    /* USART3 DMA TX Init */
+    hdma_usart3_tx.Instance = DMA1_Channel2;
+    hdma_usart3_tx.Init.Direction = DMA_MEMORY_TO_PERIPH;
+    hdma_usart3_tx.Init.PeriphInc = DMA_PINC_DISABLE;
+    hdma_usart3_tx.Init.MemInc = DMA_MINC_ENABLE;
+    hdma_usart3_tx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
+    hdma_usart3_tx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
+    hdma_usart3_tx.Init.Mode = DMA_NORMAL;
+    hdma_usart3_tx.Init.Priority = DMA_PRIORITY_MEDIUM;
+    if (HAL_DMA_Init(&hdma_usart3_tx) != HAL_OK)
+    {
+      Error_Handler();
+    }
+
+    __HAL_LINKDMA(uartHandle, hdmatx, hdma_usart3_tx);
+
     /* USART3 DMA RX Init */
     hdma_usart3_rx.Instance = DMA1_Channel3;
     hdma_usart3_rx.Init.Direction = DMA_PERIPH_TO_MEMORY;
@@ -266,23 +326,27 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     hdma_usart3_rx.Init.MemInc = DMA_MINC_ENABLE;
     hdma_usart3_rx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
     hdma_usart3_rx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
-    hdma_usart3_rx.Init.Mode = DMA_NORMAL;
+    hdma_usart3_rx.Init.Mode = DMA_CIRCULAR;
     hdma_usart3_rx.Init.Priority = DMA_PRIORITY_MEDIUM;
     if (HAL_DMA_Init(&hdma_usart3_rx) != HAL_OK)
     {
       Error_Handler();
     }
-    
+
     __HAL_LINKDMA(uartHandle, hdmarx, hdma_usart3_rx);
-    
+
     /* USART3 interrupt Init */
     HAL_NVIC_SetPriority(USART3_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(USART3_IRQn);
-    
+
+    /* DMA1_Channel2 interrupt Init */
+    HAL_NVIC_SetPriority(DMA1_Channel2_IRQn, 0, 0);
+    HAL_NVIC_EnableIRQ(DMA1_Channel2_IRQn);
+
     /* DMA1_Channel3 interrupt Init */
     HAL_NVIC_SetPriority(DMA1_Channel3_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(DMA1_Channel3_IRQn);
-    
+
     /* Enable USART3 IDLE interrupt for detecting reception completion */
     __HAL_UART_ENABLE_IT(uartHandle, UART_IT_IDLE);
   /* USER CODE END USART3_MspInit 1 */
@@ -292,7 +356,7 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
 void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
 {
 
-  if(uartHandle->Instance==USART1)
+  if (uartHandle->Instance == USART1)
   {
   /* USER CODE BEGIN USART1_MspDeInit 0 */
 
@@ -304,13 +368,13 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
     PA9     ------> USART1_TX
     PA10     ------> USART1_RX
     */
-    HAL_GPIO_DeInit(GPIOA, GPIO_PIN_9|GPIO_PIN_10);
+    HAL_GPIO_DeInit(GPIOA, GPIO_PIN_9 | GPIO_PIN_10);
 
   /* USER CODE BEGIN USART1_MspDeInit 1 */
 
   /* USER CODE END USART1_MspDeInit 1 */
   }
-  else if(uartHandle->Instance==USART2)
+  else if (uartHandle->Instance == USART2)
   {
   /* USER CODE BEGIN USART2_MspDeInit 0 */
 
@@ -322,13 +386,13 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
     PA2     ------> USART2_TX
     PA3     ------> USART2_RX
     */
-    HAL_GPIO_DeInit(GPIOA, GPIO_PIN_2|GPIO_PIN_3);
+    HAL_GPIO_DeInit(GPIOA, GPIO_PIN_2 | GPIO_PIN_3);
 
   /* USER CODE BEGIN USART2_MspDeInit 1 */
 
   /* USER CODE END USART2_MspDeInit 1 */
   }
-  else if(uartHandle->Instance==USART3)
+  else if (uartHandle->Instance == USART3)
   {
   /* USER CODE BEGIN USART3_MspDeInit 0 */
 
@@ -340,7 +404,7 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
     PB10     ------> USART3_TX
     PB11     ------> USART3_RX
     */
-    HAL_GPIO_DeInit(GPIOB, GPIO_PIN_10|GPIO_PIN_11);
+    HAL_GPIO_DeInit(GPIOB, GPIO_PIN_10 | GPIO_PIN_11);
 
   /* USER CODE BEGIN USART3_MspDeInit 1 */
 
@@ -350,85 +414,383 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
 
 /* USER CODE BEGIN 1 */
 
-// USART DMA 接收缓冲区
-#define UART_RX_BUFFER_SIZE 256
-uint8_t uart1_rx_buffer[UART_RX_BUFFER_SIZE];
-uint8_t uart2_rx_buffer[UART_RX_BUFFER_SIZE];
-uint8_t uart3_rx_buffer[UART_RX_BUFFER_SIZE];
+#define UART_DMA_RX_BUFFER_SIZE    256U
+#define UART_USB_RING_BUFFER_SIZE 1024U
+#define UART_TX_RING_BUFFER_SIZE  1024U
+#define UART_USB_TX_CHUNK_SIZE      64U
+#define USB_FS_MAX_PACKET_SIZE      64U
 
-/**
-  * @brief  DMA接收完成回调函数（IDLE中断触发）
-  * @param  huart: UART handle
-  * @retval None
-  */
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+uint8_t uart1_rx_buffer[UART_DMA_RX_BUFFER_SIZE];
+uint8_t uart2_rx_buffer[UART_DMA_RX_BUFFER_SIZE];
+uint8_t uart3_rx_buffer[UART_DMA_RX_BUFFER_SIZE];
+
+static uint8_t uart1_usb_ring[UART_USB_RING_BUFFER_SIZE];
+static uint8_t uart2_usb_ring[UART_USB_RING_BUFFER_SIZE];
+static uint8_t uart3_usb_ring[UART_USB_RING_BUFFER_SIZE];
+static uint8_t uart1_tx_ring[UART_TX_RING_BUFFER_SIZE];
+static uint8_t uart2_tx_ring[UART_TX_RING_BUFFER_SIZE];
+static uint8_t uart3_tx_ring[UART_TX_RING_BUFFER_SIZE];
+
+typedef struct
 {
-  uint8_t cdc_idx = 0xFF;
-  uint8_t *rx_buffer = NULL;
-  uint16_t rx_size = 0;
-  
-  // 确定是哪个 USART 和对应的 CDC 索引
-  if (huart->Instance == USART1)
+  UART_HandleTypeDef *huart;
+  uint8_t cdc_idx;
+  uint8_t *dma_buffer;
+  uint8_t *usb_ring;
+  uint8_t *uart_tx_ring;
+  volatile uint16_t dma_last_pos;
+  volatile uint16_t usb_head;
+  volatile uint16_t usb_tail;
+  volatile uint16_t uart_tx_head;
+  volatile uint16_t uart_tx_tail;
+  volatile uint16_t uart_tx_dma_len;
+  volatile uint8_t usb_rx_paused;
+  volatile uint32_t dropped_bytes;
+} UART_BridgeContext;
+
+static UART_BridgeContext uart_bridge_ctx[] =
+{
+  { &huart1, 0U, uart1_rx_buffer, uart1_usb_ring, uart1_tx_ring, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U },
+  { &huart2, 1U, uart2_rx_buffer, uart2_usb_ring, uart2_tx_ring, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U },
+  { &huart3, 2U, uart3_rx_buffer, uart3_usb_ring, uart3_tx_ring, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U },
+};
+
+static UART_BridgeContext *UART_Bridge_GetByHandle(UART_HandleTypeDef *huart)
+{
+  uint32_t i;
+
+  for (i = 0U; i < (sizeof(uart_bridge_ctx) / sizeof(uart_bridge_ctx[0])); ++i)
   {
-    cdc_idx = 0;  // USART1 -> CDC0
-    rx_buffer = uart1_rx_buffer;
+    if (uart_bridge_ctx[i].huart == huart)
+    {
+      return &uart_bridge_ctx[i];
+    }
   }
-  else if (huart->Instance == USART2)
+
+  return NULL;
+}
+
+static UART_BridgeContext *UART_Bridge_GetByCdc(uint8_t cdc_idx)
+{
+  uint32_t i;
+
+  for (i = 0U; i < (sizeof(uart_bridge_ctx) / sizeof(uart_bridge_ctx[0])); ++i)
   {
-    cdc_idx = 1;  // USART2 -> CDC1
-    rx_buffer = uart2_rx_buffer;
+    if (uart_bridge_ctx[i].cdc_idx == cdc_idx)
+    {
+      return &uart_bridge_ctx[i];
+    }
   }
-  else if (huart->Instance == USART3)
+
+  return NULL;
+}
+
+static uint32_t UART_Bridge_EnterCritical(void)
+{
+  uint32_t primask = __get_PRIMASK();
+  __disable_irq();
+  return primask;
+}
+
+static void UART_Bridge_ExitCritical(uint32_t primask)
+{
+  if (primask == 0U)
   {
-    cdc_idx = 2;  // USART3 -> CDC2
-    rx_buffer = uart3_rx_buffer;
+    __enable_irq();
   }
-  
-  if (cdc_idx == 0xFF || rx_buffer == NULL)
+}
+
+static uint16_t UART_Bridge_GetRingFree(uint16_t head, uint16_t tail, uint16_t size)
+{
+  if (head >= tail)
+  {
+    return (uint16_t)(size - (head - tail) - 1U);
+  }
+
+  return (uint16_t)(tail - head - 1U);
+}
+
+static void UART_Bridge_StartUartTx(UART_BridgeContext *ctx)
+{
+  uint32_t primask;
+  uint16_t tail;
+  uint16_t head;
+  uint16_t chunk_len;
+  uint8_t *chunk_ptr;
+
+  if ((ctx == NULL) || (ctx->huart == NULL) || (ctx->huart->hdmatx == NULL))
   {
     return;
   }
-  
-  // 停止DMA传输（必须先停止才能读取CNDTR）
-  HAL_UART_DMAStop(huart);
-  
-  // 计算接收到的数据长度
-  // CNDTR寄存器显示剩余传输数量，所以接收到的数据长度 = 总大小 - 剩余数量
-  if (huart->hdmarx != NULL && huart->hdmarx->Instance != NULL)
+
+  primask = UART_Bridge_EnterCritical();
+  if ((ctx->uart_tx_dma_len != 0U) || (ctx->uart_tx_tail == ctx->uart_tx_head))
   {
-    uint16_t remaining = __HAL_DMA_GET_COUNTER(huart->hdmarx);
-    rx_size = UART_RX_BUFFER_SIZE - remaining;
+    UART_Bridge_ExitCritical(primask);
+    return;
+  }
+
+  tail = ctx->uart_tx_tail;
+  head = ctx->uart_tx_head;
+  if (head > tail)
+  {
+    chunk_len = (uint16_t)(head - tail);
   }
   else
   {
-    // 如果无法获取DMA信息，使用完整缓冲区大小
-    rx_size = UART_RX_BUFFER_SIZE;
+    chunk_len = (uint16_t)(UART_TX_RING_BUFFER_SIZE - tail);
   }
-  
-  // 只处理实际接收到的数据（从缓冲区开头开始）
-  if (rx_size > 0 && rx_size <= UART_RX_BUFFER_SIZE)
+
+  ctx->uart_tx_dma_len = chunk_len;
+  chunk_ptr = &ctx->uart_tx_ring[tail];
+  UART_Bridge_ExitCritical(primask);
+
+  if (HAL_UART_Transmit_DMA(ctx->huart, chunk_ptr, chunk_len) != HAL_OK)
   {
-    // 转发接收到的数据到对应的 CDC
-    CDC_Transmit_FS(cdc_idx, rx_buffer, rx_size);
+    primask = UART_Bridge_EnterCritical();
+    ctx->uart_tx_dma_len = 0U;
+    UART_Bridge_ExitCritical(primask);
   }
-  
-  // 清空整个缓冲区，避免旧数据干扰
-  memset(rx_buffer, 0, UART_RX_BUFFER_SIZE);
-  
-  // 重新启动 DMA 接收（从缓冲区开头开始）
-  HAL_UART_Receive_DMA(huart, rx_buffer, UART_RX_BUFFER_SIZE);
 }
 
-/**
-  * @brief  CDC 发送完成回调（DMA模式下不需要，保留为空函数）
-  * @param  cdc_idx: CDC 索引
-  * @retval None
-  */
+static void UART_Bridge_PushToUsbRing(UART_BridgeContext *ctx, const uint8_t *data, uint16_t len)
+{
+  uint32_t primask;
+  uint16_t next_head;
+
+  if ((ctx == NULL) || (data == NULL) || (len == 0U))
+  {
+    return;
+  }
+
+  primask = UART_Bridge_EnterCritical();
+
+  while (len > 0U)
+  {
+    next_head = (uint16_t)((ctx->usb_head + 1U) % UART_USB_RING_BUFFER_SIZE);
+
+    if (next_head == ctx->usb_tail)
+    {
+      ctx->dropped_bytes += len;
+      break;
+    }
+
+    ctx->usb_ring[ctx->usb_head] = *data++;
+    ctx->usb_head = next_head;
+    --len;
+  }
+
+  UART_Bridge_ExitCritical(primask);
+}
+
+static void UART_Bridge_KickUsbTx(UART_BridgeContext *ctx)
+{
+  uint32_t primask;
+  uint16_t tail;
+  uint16_t head;
+  uint16_t chunk_len;
+  uint8_t *chunk_ptr;
+
+  if (ctx == NULL)
+  {
+    return;
+  }
+
+  for (;;)
+  {
+    primask = UART_Bridge_EnterCritical();
+    tail = ctx->usb_tail;
+    head = ctx->usb_head;
+
+    if (tail == head)
+    {
+      UART_Bridge_ExitCritical(primask);
+      return;
+    }
+
+    if (head > tail)
+    {
+      chunk_len = (uint16_t)(head - tail);
+    }
+    else
+    {
+      chunk_len = (uint16_t)(UART_USB_RING_BUFFER_SIZE - tail);
+    }
+
+    if (chunk_len > UART_USB_TX_CHUNK_SIZE)
+    {
+      chunk_len = UART_USB_TX_CHUNK_SIZE;
+    }
+
+    chunk_ptr = &ctx->usb_ring[tail];
+    UART_Bridge_ExitCritical(primask);
+
+    if (CDC_Transmit_FS(ctx->cdc_idx, chunk_ptr, chunk_len) != USBD_OK)
+    {
+      return;
+    }
+
+    primask = UART_Bridge_EnterCritical();
+    ctx->usb_tail = (uint16_t)((ctx->usb_tail + chunk_len) % UART_USB_RING_BUFFER_SIZE);
+    UART_Bridge_ExitCritical(primask);
+  }
+}
+
+static void UART_Bridge_ServiceRx(UART_BridgeContext *ctx)
+{
+  uint16_t dma_pos;
+  uint16_t last_pos;
+
+  if ((ctx == NULL) || (ctx->huart == NULL) || (ctx->huart->hdmarx == NULL))
+  {
+    return;
+  }
+
+  dma_pos = (uint16_t)(UART_DMA_RX_BUFFER_SIZE - __HAL_DMA_GET_COUNTER(ctx->huart->hdmarx));
+
+  if (dma_pos >= UART_DMA_RX_BUFFER_SIZE)
+  {
+    dma_pos = 0U;
+  }
+
+  last_pos = ctx->dma_last_pos;
+  if (dma_pos == last_pos)
+  {
+    return;
+  }
+
+  if (dma_pos > last_pos)
+  {
+    UART_Bridge_PushToUsbRing(ctx, &ctx->dma_buffer[last_pos], (uint16_t)(dma_pos - last_pos));
+  }
+  else
+  {
+    UART_Bridge_PushToUsbRing(ctx, &ctx->dma_buffer[last_pos], (uint16_t)(UART_DMA_RX_BUFFER_SIZE - last_pos));
+
+    if (dma_pos > 0U)
+    {
+      UART_Bridge_PushToUsbRing(ctx, &ctx->dma_buffer[0], dma_pos);
+    }
+  }
+
+  ctx->dma_last_pos = dma_pos;
+  UART_Bridge_KickUsbTx(ctx);
+}
+
+HAL_StatusTypeDef UART_Bridge_StartReception(UART_HandleTypeDef *huart)
+{
+  UART_BridgeContext *ctx = UART_Bridge_GetByHandle(huart);
+
+  if ((ctx == NULL) || (huart == NULL))
+  {
+    return HAL_ERROR;
+  }
+
+  memset(ctx->dma_buffer, 0, UART_DMA_RX_BUFFER_SIZE);
+  ctx->dma_last_pos = 0U;
+  ctx->usb_head = 0U;
+  ctx->usb_tail = 0U;
+  ctx->uart_tx_head = 0U;
+  ctx->uart_tx_tail = 0U;
+  ctx->uart_tx_dma_len = 0U;
+  ctx->usb_rx_paused = 0U;
+  ctx->dropped_bytes = 0U;
+
+  return HAL_UART_Receive_DMA(huart, ctx->dma_buffer, UART_DMA_RX_BUFFER_SIZE);
+}
+
+uint8_t UART_Bridge_HandleUsbData(uint8_t cdc_idx, const uint8_t *data, uint16_t len)
+{
+  UART_BridgeContext *ctx = UART_Bridge_GetByCdc(cdc_idx);
+  uint32_t primask;
+  uint16_t free_space;
+
+  if ((ctx == NULL) || (data == NULL) || (len == 0U))
+  {
+    return USBD_FAIL;
+  }
+
+  primask = UART_Bridge_EnterCritical();
+  free_space = UART_Bridge_GetRingFree(ctx->uart_tx_head, ctx->uart_tx_tail, UART_TX_RING_BUFFER_SIZE);
+  if (free_space < len)
+  {
+    ctx->usb_rx_paused = 1U;
+    UART_Bridge_ExitCritical(primask);
+    UART_Bridge_StartUartTx(ctx);
+    return USBD_BUSY;
+  }
+
+  while (len > 0U)
+  {
+    ctx->uart_tx_ring[ctx->uart_tx_head] = *data++;
+    ctx->uart_tx_head = (uint16_t)((ctx->uart_tx_head + 1U) % UART_TX_RING_BUFFER_SIZE);
+    --len;
+  }
+
+  free_space = UART_Bridge_GetRingFree(ctx->uart_tx_head, ctx->uart_tx_tail, UART_TX_RING_BUFFER_SIZE);
+  ctx->usb_rx_paused = (free_space < USB_FS_MAX_PACKET_SIZE) ? 1U : 0U;
+  UART_Bridge_ExitCritical(primask);
+
+  UART_Bridge_StartUartTx(ctx);
+  return (ctx->usb_rx_paused != 0U) ? USBD_BUSY : USBD_OK;
+}
+
+void UART_Bridge_HandleIdle(UART_HandleTypeDef *huart)
+{
+  UART_BridgeContext *ctx = UART_Bridge_GetByHandle(huart);
+
+  if (ctx == NULL)
+  {
+    return;
+  }
+
+  __HAL_UART_CLEAR_IDLEFLAG(huart);
+  UART_Bridge_ServiceRx(ctx);
+}
+
+void HAL_UART_RxHalfCpltCallback(UART_HandleTypeDef *huart)
+{
+  UART_Bridge_ServiceRx(UART_Bridge_GetByHandle(huart));
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+  UART_Bridge_ServiceRx(UART_Bridge_GetByHandle(huart));
+}
+
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
+{
+  UART_BridgeContext *ctx = UART_Bridge_GetByHandle(huart);
+  uint32_t primask;
+  uint16_t free_space;
+  uint8_t should_resume = 0U;
+
+  if (ctx == NULL)
+  {
+    return;
+  }
+
+  primask = UART_Bridge_EnterCritical();
+  ctx->uart_tx_tail = (uint16_t)((ctx->uart_tx_tail + ctx->uart_tx_dma_len) % UART_TX_RING_BUFFER_SIZE);
+  ctx->uart_tx_dma_len = 0U;
+  free_space = UART_Bridge_GetRingFree(ctx->uart_tx_head, ctx->uart_tx_tail, UART_TX_RING_BUFFER_SIZE);
+  if ((ctx->usb_rx_paused != 0U) && (free_space >= USB_FS_MAX_PACKET_SIZE))
+  {
+    ctx->usb_rx_paused = 0U;
+    should_resume = 1U;
+  }
+  UART_Bridge_ExitCritical(primask);
+
+  UART_Bridge_StartUartTx(ctx);
+  if (should_resume != 0U)
+  {
+    CDC_ResumeReceive_FS(ctx->cdc_idx);
+  }
+}
+
 void CDC_TxComplete_Callback(uint8_t cdc_idx)
 {
-  // DMA模式下，数据在HAL_UART_RxCpltCallback中直接发送
-  // 这里不需要额外处理
-  (void)cdc_idx;
+  UART_Bridge_KickUsbTx(UART_Bridge_GetByCdc(cdc_idx));
 }
 
 /* USER CODE END 1 */

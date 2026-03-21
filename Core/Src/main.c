@@ -96,13 +96,12 @@ int main(void)
   /* USER CODE BEGIN 2 */
   
   // 启用 USART DMA 接收
-  extern uint8_t uart1_rx_buffer[];
-  extern uint8_t uart2_rx_buffer[];
-  extern uint8_t uart3_rx_buffer[];
-  
-  HAL_UART_Receive_DMA(&huart1, uart1_rx_buffer, 256);
-  HAL_UART_Receive_DMA(&huart2, uart2_rx_buffer, 256);
-  HAL_UART_Receive_DMA(&huart3, uart3_rx_buffer, 256);
+  if (UART_Bridge_StartReception(&huart1) != HAL_OK ||
+      UART_Bridge_StartReception(&huart2) != HAL_OK ||
+      UART_Bridge_StartReception(&huart3) != HAL_OK)
+  {
+    Error_Handler();
+  }
 
   /* USER CODE END 2 */
 
