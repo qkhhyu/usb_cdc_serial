@@ -24,6 +24,7 @@
 /* USER CODE BEGIN INCLUDE */
 #include <string.h>
 #include "usart.h"
+#include "uart_bridge.h"
 /* USER CODE END INCLUDE */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -124,8 +125,8 @@ extern USBD_HandleTypeDef hUsbDeviceFS;
 
 static int8_t CDC_Init_FS(void);
 static int8_t CDC_DeInit_FS(void);
-static int8_t CDC_Control_FS(uint8_t cdc_idx, uint8_t cmd, uint8_t* pbuf, uint16_t length);
-static int8_t CDC_Receive_FS(uint8_t cdc_idx, uint8_t* Buf, uint32_t *Len);
+static int8_t CDC_Control_FS(uint8_t cdc_idx, uint8_t cmd, uint8_t *pbuf, uint16_t length);
+static int8_t CDC_Receive_FS(uint8_t cdc_idx, uint8_t *Buf, uint32_t *Len);
 
 /* USER CODE BEGIN PRIVATE_FUNCTIONS_DECLARATION */
 void CDC_ProcessLineCoding(uint8_t cdc_idx, uint8_t *line_coding);
@@ -141,7 +142,7 @@ USBD_CDC_ItfTypeDef USBD_Interface_fops_FS =
   CDC_Init_FS,
   CDC_DeInit_FS,
   CDC_Control_FS,
-  CDC_Receive_FS
+  CDC_Receive_FS,
 };
 
 /* USER CODE BEGIN PRIVATE_FUNCTIONS */
@@ -174,7 +175,6 @@ static uint8_t *CDC_GetTxBuffer(uint8_t cdc_idx)
       return NULL;
   }
 }
-
 /* USER CODE END PRIVATE_FUNCTIONS */
 
 /**
@@ -214,7 +214,7 @@ static int8_t CDC_DeInit_FS(void)
   * @param  length: Number of data to be sent (in bytes)
   * @retval Result of the operation: USBD_OK if all operations are OK else USBD_FAIL
   */
-static int8_t CDC_Control_FS(uint8_t cdc_idx, uint8_t cmd, uint8_t* pbuf, uint16_t length)
+static int8_t CDC_Control_FS(uint8_t cdc_idx, uint8_t cmd, uint8_t *pbuf, uint16_t length)
 {
   UART_HandleTypeDef *huart = CDC_GetUart(cdc_idx);
   (void)length;
@@ -272,12 +272,12 @@ static int8_t CDC_Control_FS(uint8_t cdc_idx, uint8_t cmd, uint8_t* pbuf, uint16
   * @brief  Data received over USB OUT endpoint are sent over CDC interface
   *         through this function.
   */
-static int8_t CDC_Receive_FS(uint8_t cdc_idx, uint8_t* Buf, uint32_t *Len)
+static int8_t CDC_Receive_FS(uint8_t cdc_idx, uint8_t *Buf, uint32_t *Len)
 {
   uint8_t status;
 
   /* USER CODE BEGIN 6 */
-  status = UART_Bridge_HandleUsbData(cdc_idx, Buf, (uint16_t)(*Len));
+  status = uart_bridge_handle_usb_data(cdc_idx, Buf, (uint16_t)(*Len));
   if (status != USBD_BUSY)
   {
     CDC_ResumeReceive_FS(cdc_idx);
@@ -294,10 +294,10 @@ static int8_t CDC_Receive_FS(uint8_t cdc_idx, uint8_t* Buf, uint32_t *Len)
   * @param  Len: Number of data to be sent (in bytes)
   * @retval USBD_OK if all operations are OK else USBD_FAIL or USBD_BUSY
   */
-uint8_t CDC_Transmit_FS(uint8_t cdc_idx, uint8_t* Buf, uint16_t Len)
+uint8_t CDC_Transmit_FS(uint8_t cdc_idx, uint8_t *Buf, uint16_t Len)
 {
   uint8_t result = USBD_OK;
-  USBD_CDC_HandleTypeDef *hcdc = (USBD_CDC_HandleTypeDef*)hUsbDeviceFS.pClassData;
+  USBD_CDC_HandleTypeDef *hcdc = (USBD_CDC_HandleTypeDef *)hUsbDeviceFS.pClassData;
   uint8_t *tx_buffer = CDC_GetTxBuffer(cdc_idx);
 
   /* USER CODE BEGIN 7 */
@@ -347,6 +347,16 @@ uint8_t CDC_Transmit_FS(uint8_t cdc_idx, uint8_t* Buf, uint16_t Len)
 }
 
 /* USER CODE BEGIN PRIVATE_FUNCTIONS_IMPLEMENTATION */
+uint8_t uart_bridge_usb_tx(uint8_t cdc_idx, uint8_t *buf, uint16_t len)
+{
+  return CDC_Transmit_FS(cdc_idx, buf, len);
+}
+
+void uart_bridge_usb_resume_rx(uint8_t cdc_idx)
+{
+  CDC_ResumeReceive_FS(cdc_idx);
+}
+
 void CDC_ResumeReceive_FS(uint8_t cdc_idx)
 {
   USBD_CDC_ReceivePacket(&hUsbDeviceFS, cdc_idx);
@@ -354,75 +364,7 @@ void CDC_ResumeReceive_FS(uint8_t cdc_idx)
 
 void CDC_ProcessLineCoding(uint8_t cdc_idx, uint8_t *line_coding)
 {
-  UART_HandleTypeDef *huart = CDC_GetUart(cdc_idx);
-  uint32_t baudrate;
-  uint32_t word_length;
-  uint32_t stop_bits;
-  uint32_t parity;
-
-  if ((huart == NULL) || (line_coding == NULL))
-  {
-    return;
-  }
-
-  baudrate = (uint32_t)(line_coding[0] |
-                        (line_coding[1] << 8) |
-                        (line_coding[2] << 16) |
-                        (line_coding[3] << 24));
-
-  switch (line_coding[6])
-  {
-    case 9:
-      word_length = UART_WORDLENGTH_9B;
-      break;
-    case 8:
-    default:
-      word_length = UART_WORDLENGTH_8B;
-      break;
-  }
-
-  switch (line_coding[4])
-  {
-    case 2:
-      stop_bits = UART_STOPBITS_2;
-      break;
-    default:
-      stop_bits = UART_STOPBITS_1;
-      break;
-  }
-
-  switch (line_coding[5])
-  {
-    case 1:
-      parity = UART_PARITY_ODD;
-      break;
-    case 2:
-      parity = UART_PARITY_EVEN;
-      break;
-    default:
-      parity = UART_PARITY_NONE;
-      break;
-  }
-
-  if ((huart->Init.BaudRate == baudrate) &&
-      (huart->Init.WordLength == word_length) &&
-      (huart->Init.StopBits == stop_bits) &&
-      (huart->Init.Parity == parity))
-  {
-    return;
-  }
-
-  HAL_UART_DMAStop(huart);
-
-  huart->Init.BaudRate = baudrate;
-  huart->Init.WordLength = word_length;
-  huart->Init.StopBits = stop_bits;
-  huart->Init.Parity = parity;
-
-  if (HAL_UART_Init(huart) == HAL_OK)
-  {
-    UART_Bridge_StartReception(huart);
-  }
+  uart_bridge_apply_line_coding(cdc_idx, line_coding);
 }
 /* USER CODE END PRIVATE_FUNCTIONS_IMPLEMENTATION */
 

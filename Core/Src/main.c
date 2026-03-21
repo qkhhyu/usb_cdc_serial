@@ -24,8 +24,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "usbd_cdc_if.h"
-#include <string.h>
+#include "uart_bridge.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -95,10 +94,10 @@ int main(void)
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
   
-  // 启用 USART DMA 接收
-  if (UART_Bridge_StartReception(&huart1) != HAL_OK ||
-      UART_Bridge_StartReception(&huart2) != HAL_OK ||
-      UART_Bridge_StartReception(&huart3) != HAL_OK)
+ 
+  if (uart_bridge_start(&huart1) != HAL_OK ||
+      uart_bridge_start(&huart2) != HAL_OK ||
+      uart_bridge_start(&huart3) != HAL_OK)
   {
     Error_Handler();
   }
@@ -112,9 +111,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    // DMA 模式下不需要在主循环中检查缓冲区
-    // 数据接收完成后会自动触发回调函数
-    // HAL_Delay(100);
+
 
     HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
     HAL_Delay(1000);
@@ -204,3 +201,4 @@ void assert_failed(uint8_t *file, uint32_t line)
   /* USER CODE END 6 */
 }
 #endif /* USE_FULL_ASSERT */
+

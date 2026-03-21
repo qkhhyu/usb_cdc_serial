@@ -23,7 +23,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "usart.h"
-#include "usbd_cdc_if.h"
+#include "uart_bridge.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -232,7 +232,7 @@ void USART1_IRQHandler(void)
   if (__HAL_UART_GET_FLAG(&huart1, UART_FLAG_IDLE) != RESET)
   {
     // 触发接收完成回调
-    UART_Bridge_HandleIdle(&huart1);
+    uart_bridge_handle_idle(&huart1);
   }
   /* USER CODE END USART1_IRQn 0 */
   HAL_UART_IRQHandler(&huart1);
@@ -251,7 +251,7 @@ void USART2_IRQHandler(void)
   if (__HAL_UART_GET_FLAG(&huart2, UART_FLAG_IDLE) != RESET)
   {
     // 触发接收完成回调
-    UART_Bridge_HandleIdle(&huart2);
+    uart_bridge_handle_idle(&huart2);
   }
   /* USER CODE END USART2_IRQn 0 */
   HAL_UART_IRQHandler(&huart2);
@@ -270,7 +270,7 @@ void USART3_IRQHandler(void)
   if (__HAL_UART_GET_FLAG(&huart3, UART_FLAG_IDLE) != RESET)
   {
     // 触发接收完成回调
-    UART_Bridge_HandleIdle(&huart3);
+    uart_bridge_handle_idle(&huart3);
   }
   /* USER CODE END USART3_IRQn 0 */
   HAL_UART_IRQHandler(&huart3);
@@ -366,3 +366,4 @@ void DMA1_Channel7_IRQHandler(void)
 /* USER CODE BEGIN 1 */
 
 /* USER CODE END 1 */
+

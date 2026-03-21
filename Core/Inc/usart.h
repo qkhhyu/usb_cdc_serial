@@ -47,9 +47,6 @@ void MX_USART2_UART_Init(void);
 void MX_USART3_UART_Init(void);
 
 /* USER CODE BEGIN Prototypes */
-HAL_StatusTypeDef UART_Bridge_StartReception(UART_HandleTypeDef *huart);
-void UART_Bridge_HandleIdle(UART_HandleTypeDef *huart);
-uint8_t UART_Bridge_HandleUsbData(uint8_t cdc_idx, const uint8_t *data, uint16_t len);
 
 /* USER CODE END Prototypes */
 
@@ -58,4 +55,5 @@ uint8_t UART_Bridge_HandleUsbData(uint8_t cdc_idx, const uint8_t *data, uint16_t
 #endif
 
 #endif /* __USART_H__ */
+
 
