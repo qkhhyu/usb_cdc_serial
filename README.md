@@ -2,6 +2,23 @@
 
 STM32F103 USB CDC to UART bridge with three virtual COM ports.
 
+Current release: `v1.0.0`.
+
+## Hardware target
+
+Current development is based on the LCKFB DKX STM32F103C8T6 development board.
+
+This firmware can run directly on that board without hardware adaptation.
+
+Official board page:
+
+- https://lckfb.com/project/detail/lckfb-dkx-stm32f103c8t6?param=baseInfo
+
+Official reference diagram:
+
+Resource map:
+[![LCKFB DKX STM32F103C8T6 resource map](docs/images/board-resource-map.png)](https://lckfb.com/project/detail/lckfb-dkx-stm32f103c8t6?param=baseInfo)
+
 ## What this project does
 
 This firmware exposes three USB CDC interfaces and bridges them to:
@@ -155,5 +172,14 @@ This project builds with the generated CMake flow. In this repository the top-le
 - `modules/uart_bridge/uart_bridge_core.c`
 - `modules/uart_bridge/uart_bridge_port.c`
 - `${CMAKE_CURRENT_SOURCE_DIR}/modules/uart_bridge`
+
+Post-build artifacts are generated in the build directory:
+
+- `usb_cdc_serial.hex`
+- `usb_cdc_serial.bin`
+- `usb_cdc_serial-v1.0.0.hex`
+- `usb_cdc_serial-v1.0.0.bin`
+
+The version number is currently managed in the top-level `CMakeLists.txt` via `set(CMAKE_PROJECT_VERSION 1.0.0)`.
 
 If you regenerate CubeMX files, those top-level user additions should remain intact.

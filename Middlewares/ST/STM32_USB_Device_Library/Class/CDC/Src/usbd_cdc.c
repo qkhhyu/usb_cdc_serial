@@ -127,6 +127,8 @@ static uint8_t  *USBD_CDC_GetOtherSpeedCfgDesc(uint16_t *length);
 
 uint8_t  *USBD_CDC_GetDeviceQualifierDescriptor(uint16_t *length);
 
+extern void CDC_TxComplete_Callback(uint8_t cdc_idx);
+
 /* USB Standard Device Descriptor */
 __ALIGN_BEGIN static uint8_t USBD_CDC_DeviceQualifierDesc[USB_LEN_DEV_QUALIFIER_DESC] __ALIGN_END =
 {
@@ -951,7 +953,6 @@ static uint8_t USBD_CDC_Setup(USBD_HandleTypeDef *pdev,
       break;
 
     case USB_REQ_TYPE_STANDARD:
-      // 标准请求处理保持不变
       switch (req->bRequest)
       {
         case USB_REQ_GET_STATUS:
@@ -1030,8 +1031,6 @@ static uint8_t  USBD_CDC_DataIn(USBD_HandleTypeDef *pdev, uint8_t epnum)
         else
         {
           hcdc->TxState1 = 0U;
-          // 发送完成，检查是否有待发送的数据
-          extern void CDC_TxComplete_Callback(uint8_t cdc_idx);
           CDC_TxComplete_Callback(0);
         }
         break;
@@ -1047,13 +1046,11 @@ static uint8_t  USBD_CDC_DataIn(USBD_HandleTypeDef *pdev, uint8_t epnum)
         else
         {
           hcdc->TxState2 = 0U;
-          // 发送完成，检查是否有待发送的数据
-          extern void CDC_TxComplete_Callback(uint8_t cdc_idx);
           CDC_TxComplete_Callback(1);
         }
         break;
         
-      case (CDC3_IN_EP & 0x0FU):  // 新增
+      case (CDC3_IN_EP & 0x0FU):
         if ((pdev->ep_in[epnum].total_length > 0U) && 
             ((pdev->ep_in[epnum].total_length % hpcd->IN_ep[epnum].maxpacket) == 0U))
         {
@@ -1064,8 +1061,6 @@ static uint8_t  USBD_CDC_DataIn(USBD_HandleTypeDef *pdev, uint8_t epnum)
         else
         {
           hcdc->TxState3 = 0U;
-          // 发送完成，检查是否有待发送的数据
-          extern void CDC_TxComplete_Callback(uint8_t cdc_idx);
           CDC_TxComplete_Callback(2);
         }
         break;
@@ -1091,7 +1086,6 @@ static uint8_t  USBD_CDC_DataOut(USBD_HandleTypeDef *pdev, uint8_t epnum)
   
   if (pdev->pClassData != NULL)
   {
-    /* 根据端点号判断是哪个CDC */
     switch(epnum)
     {
       case (CDC1_OUT_EP & 0x0FU):
@@ -1110,7 +1104,7 @@ static uint8_t  USBD_CDC_DataOut(USBD_HandleTypeDef *pdev, uint8_t epnum)
         }
         break;
         
-      case (CDC3_OUT_EP & 0x0FU):  // 新增
+      case (CDC3_OUT_EP & 0x0FU):
         hcdc->RxLength3 = USBD_LL_GetRxDataSize(pdev, epnum);
         if (hcdc->RxBuffer3 != NULL && hcdc->RxLength3 > 0)
         {
@@ -1139,16 +1133,9 @@ static uint8_t USBD_CDC_EP0_RxReady(USBD_HandleTypeDef *pdev)
   
   if (pdev->pUserData != NULL)
   {
-    // 检查哪个CDC有未处理的命令
     if (hcdc->CmdOpCode1 != 0xFFU)
     {
       cdc_idx = 0;
-      if (hcdc->CmdOpCode1 == CDC_SET_LINE_CODING)
-      {
-          // 处理线路编码设置
-          extern void CDC_ProcessLineCoding(uint8_t cdc_idx, uint8_t *line_coding);
-          CDC_ProcessLineCoding(cdc_idx, (uint8_t *)hcdc->data);
-      }
       ((USBD_CDC_ItfTypeDef *)pdev->pUserData)->Control(cdc_idx,
                                                         hcdc->CmdOpCode1,
                                                         (uint8_t *)(void *)hcdc->data,
@@ -1158,12 +1145,6 @@ static uint8_t USBD_CDC_EP0_RxReady(USBD_HandleTypeDef *pdev)
     else if (hcdc->CmdOpCode2 != 0xFFU)
     {
       cdc_idx = 1;
-      if (hcdc->CmdOpCode2 == CDC_SET_LINE_CODING)
-      {
-          // 处理线路编码设置
-          extern void CDC_ProcessLineCoding(uint8_t cdc_idx, uint8_t *line_coding);
-          CDC_ProcessLineCoding(cdc_idx, (uint8_t *)hcdc->data);
-      }
       ((USBD_CDC_ItfTypeDef *)pdev->pUserData)->Control(cdc_idx,
                                                         hcdc->CmdOpCode2,
                                                         (uint8_t *)(void *)hcdc->data,
@@ -1173,12 +1154,6 @@ static uint8_t USBD_CDC_EP0_RxReady(USBD_HandleTypeDef *pdev)
     else if (hcdc->CmdOpCode3 != 0xFFU)
     {
       cdc_idx = 2;
-      if (hcdc->CmdOpCode3 == CDC_SET_LINE_CODING)
-      {
-          // 处理线路编码设置
-          extern void CDC_ProcessLineCoding(uint8_t cdc_idx, uint8_t *line_coding);
-          CDC_ProcessLineCoding(cdc_idx, (uint8_t *)hcdc->data);
-      }
       ((USBD_CDC_ItfTypeDef *)pdev->pUserData)->Control(cdc_idx,
                                                         hcdc->CmdOpCode3,
                                                         (uint8_t *)(void *)hcdc->data,
@@ -1198,7 +1173,6 @@ static uint8_t USBD_CDC_EP0_RxReady(USBD_HandleTypeDef *pdev)
   */
 static uint8_t  *USBD_CDC_GetFSCfgDesc(uint16_t *length)
 {
-  /* 从描述符的第 2-3 字节读取实际的 wTotalLength */
   *length = (uint16_t)((USBD_CDC_CfgFSDesc[3] << 8) | USBD_CDC_CfgFSDesc[2]);
   return USBD_CDC_CfgFSDesc;
 }
@@ -1212,7 +1186,6 @@ static uint8_t  *USBD_CDC_GetFSCfgDesc(uint16_t *length)
   */
 static uint8_t  *USBD_CDC_GetHSCfgDesc(uint16_t *length)
 {
-  /* 从描述符的第 2-3 字节读取实际的 wTotalLength */
   *length = (uint16_t)((USBD_CDC_CfgFSDesc[3] << 8) | USBD_CDC_CfgFSDesc[2]);
   return USBD_CDC_CfgFSDesc;
 }
@@ -1226,7 +1199,6 @@ static uint8_t  *USBD_CDC_GetHSCfgDesc(uint16_t *length)
   */
 static uint8_t  *USBD_CDC_GetOtherSpeedCfgDesc(uint16_t *length)
 {
-  /* 从描述符的第 2-3 字节读取实际的 wTotalLength */
   *length = (uint16_t)((USBD_CDC_CfgFSDesc[3] << 8) | USBD_CDC_CfgFSDesc[2]);
   return USBD_CDC_CfgFSDesc;
 }
